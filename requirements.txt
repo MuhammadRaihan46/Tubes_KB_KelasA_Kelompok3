@@ -1,10 +1,10 @@
-streamlit>=1.30.0
-numpy
+streamlit
 pandas
-scikit-learn
-openpyxl
+numpy
+joblib
+plotly
 tensorflow
+scikit-learn
 scikit-fuzzy
 networkx
-joblib
-matplotlib
+openpyxl
