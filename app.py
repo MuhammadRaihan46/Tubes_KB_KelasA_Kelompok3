@@ -145,7 +145,7 @@ if menu == "1. Overview":
     st.subheader("Sistem AI Hibrida: GA – PSO – MLP – Fuzzy Logic")
 
     st.markdown("""
-    Dashboard ini memprediksi **daya listrik bersih (Megawatt / MW)** yang dihasilkan oleh Pembangkit Listrik Tenaga Gas dan Uap (*Combined Cycle Power Plant*) berdasarkan kondisi cuaca dan sensor turbin, lalu menerjemahkannya menjadi **status operasional** yang mudah dibaca operator.
+    Dashboard ini memprediksi **daya listrik bersih (Megawatt / MW)** yang dihasilkan oleh Pembangkit Listrik Tenaga Gas dan Uap (*Combined Cycle Power Plant*) berdasarkan kondisi cuaca dan sensor turbin.
     """)
 
     # Ringkasan KPI Utama
