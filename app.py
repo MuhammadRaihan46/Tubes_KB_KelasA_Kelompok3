@@ -156,7 +156,7 @@ if menu == "1. Overview":
     k4.metric(f"Rata-rata Error ({best_model_key})", f"±{best_mae_val:.2f} MW", "< 1% dari ~454 MW", delta_color="inverse", help="Mean Absolute Error pada data uji (Test Set).")
 
     st.markdown("---")
-    st.markdown("### 🧩 Cara Kerja 4 Metode AI (Versi Singkat)")
+    st.markdown("### 🧩 Cara Kerja 4 Metode")
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         st.info("**1. 🧬 GA (Penyaring)**\n\nMemilih sensor yang paling penting dan membuang sensor yang kurang berpengaruh.")
