@@ -537,7 +537,7 @@ elif menu == "7. Prediction & Simulation":
     box_type, box_msg = rekomendasi[fuzzy_decision]
     getattr(st, box_type)(box_msg)
 
-    with st.expander("🔍 Lihat Proses Perhitungan di Balik Layar (Untuk Dosen/Peneliti)"):
+    with st.expander("🔍 Lihat Proses Perhitungan di Balik Layar"):
         st.write(f"- **Input Mentah (4 Sensor):** `AT={at_val:.1f}, V={v_val:.1f}, AP={ap_val:.1f}, RH={rh_val:.1f}`")
         st.write(f"- **Fitur Lolos GA ({len(selected_idx)} Sensor):** `{selected_names}` ➔ Nilai ternormalisasi (0–1): `{np.round(ga_input[0], 4).tolist()}`")
         st.write(f"- **Output Regresi MLP (Model D):** `{pred_pe:.4f} MW`")
