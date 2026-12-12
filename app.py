@@ -46,20 +46,34 @@ selected_idx = model_config.get('selected_features_idx', [0, 1, 3])
 selected_names = model_config.get('selected_feature_names', [ALL_FEATURES[i] for i in selected_idx])
 eliminated_names = [f for f in ALL_FEATURES if f not in selected_names]
 best_chrom = model_config.get('best_chromosome', [1 if f in selected_names else 0 for f in ALL_FEATURES])
-u1_opt = model_config.get('pso_best_units1', 57)
-u2_opt = model_config.get('pso_best_units2', 56)
-lr_opt = model_config.get('pso_best_lr', 0.008934)
-metrics_dict = model_config.get('metrics_comparison', {
-    'Model A': {'MAE': 3.4657, 'RMSE': 4.3836, 'R2': 0.9338},
-    'Model B': {'MAE': 3.4805, 'RMSE': 4.4116, 'R2': 0.9329},
-    'Model C': {'MAE': 3.3755, 'RMSE': 4.2390, 'R2': 0.9381},
-    'Model D': {'MAE': 3.6152, 'RMSE': 4.5308, 'R2': 0.9292},
-})
+u1_opt = model_config.get('pso_best_units1', 103)
+u2_opt = model_config.get('pso_best_units2', 50)
+lr_opt = model_config.get('pso_best_lr', 0.005984)
+
+DEFAULT_METRICS = {
+    'Model A': {'MAE': 3.4548, 'RMSE': 4.3999, 'R2': 0.9333, 'MAPE': 0.7609},
+    'Model B': {'MAE': 3.6060, 'RMSE': 4.5372, 'R2': 0.9290, 'MAPE': 0.7962},
+    'Model C': {'MAE': 3.3986, 'RMSE': 4.2839, 'R2': 0.9367, 'MAPE': 0.7480},
+    'Model D': {'MAE': 3.4774, 'RMSE': 4.3972, 'R2': 0.9333, 'MAPE': 0.7662},
+}
+
+# Gabungkan otomatis dengan default agar aman jika model_config.pkl lama belum memuat key 'MAPE'
+raw_metrics = model_config.get('metrics_comparison', DEFAULT_METRICS)
+metrics_dict = {}
+for k, v_def in DEFAULT_METRICS.items():
+    m_item = raw_metrics.get(k, v_def)
+    metrics_dict[k] = {
+        'MAE':  m_item.get('MAE',  v_def['MAE']),
+        'RMSE': m_item.get('RMSE', v_def['RMSE']),
+        'R2':   m_item.get('R2',   v_def['R2']),
+        'MAPE': m_item.get('MAPE', v_def['MAPE']),
+    }
 
 # Cari model terbaik secara otomatis berdasarkan R2 tertinggi
 best_model_key = max(metrics_dict, key=lambda k: metrics_dict[k]['R2'])
 best_r2_val = metrics_dict[best_model_key]['R2']
 best_mae_val = metrics_dict[best_model_key]['MAE']
+best_mape_val = metrics_dict[best_model_key]['MAPE']
 
 # ==========================================
 # 2. SETUP FUZZY INFERENCE SYSTEM (MAMDANI)
@@ -134,6 +148,7 @@ st.sidebar.markdown(f"""
 - **Learning Rate:** `{lr_opt:.6f}`
 - **Best Test R² ({best_model_key}):** `{best_r2_val * 100:.2f}%`
 - **Best Test MAE ({best_model_key}):** `{best_mae_val:.4f} MW`
+- **Best Test MAPE ({best_model_key}):** `{best_mape_val:.2f}%`
 - **Decision Layer:** `Mamdani Fuzzy (4 Status)`
 """)
 
@@ -153,7 +168,7 @@ if menu == "1. Overview":
     k1.metric("Total Data Sensor", "9.568 Baris", "0 Missing Value", help="Dataset resmi UCI Machine Learning Repository (ID: 294).")
     k2.metric("Sensor Aktif (GA)", f"{len(selected_idx)} dari 4", f"{', '.join(selected_names)}", help="Sensor paling berpengaruh hasil seleksi Genetic Algorithm.")
     k3.metric(f"Akurasi Pola ({best_model_key})", f"{best_r2_val * 100:.2f}%", f"R² = {best_r2_val:.4f}", help="Seberapa baik AI menangkap pola naik-turunnya daya pembangkit.")
-    k4.metric(f"Rata-rata Error ({best_model_key})", f"±{best_mae_val:.2f} MW", "< 1% dari ~454 MW", delta_color="inverse", help="Mean Absolute Error pada data uji (Test Set).")
+    k4.metric(f"Rata-rata Error ({best_model_key})", f"±{best_mae_val:.2f} MW", f"MAPE {best_mape_val:.2f}%", delta_color="inverse", help="Mean Absolute Error (MW) dan MAPE (persentase kesalahan rata-rata) pada data uji.")
 
     st.markdown("---")
     st.markdown("### 🧩 Cara Kerja 4 Metode")
@@ -198,7 +213,7 @@ elif menu == "2. Dataset Explorer":
         st.markdown("---")
         c1, c2 = st.columns(2)
 
-        # Grafik 1: Hubungan Suhu vs Daya Listrik (Sangat mudah dipahami awam)
+        # Grafik 1: Hubungan Suhu vs Daya Listrik
         with c1:
             st.markdown("**Pengaruh Suhu Udara (AT) terhadap Daya Listrik (PE)**")
             sample_df = df.sample(min(1000, len(df)), random_state=42)
@@ -556,35 +571,35 @@ elif menu == "8. Model Comparison":
             "MAE (MW)": metrics_dict['Model A']['MAE'],
             "RMSE (MW)": metrics_dict['Model A']['RMSE'],
             "R² Score": metrics_dict['Model A']['R2'],
-            "Akurasi Pola (%)": metrics_dict['Model A']['R2'] * 100
+            "MAPE (%)": metrics_dict['Model A']['MAPE'],
         },
         {
             "Model": "B: GA + MLP", "n_features": n_ga,
             "MAE (MW)": metrics_dict['Model B']['MAE'],
             "RMSE (MW)": metrics_dict['Model B']['RMSE'],
             "R² Score": metrics_dict['Model B']['R2'],
-            "Akurasi Pola (%)": metrics_dict['Model B']['R2'] * 100
+            "MAPE (%)": metrics_dict['Model B']['MAPE'],
         },
         {
             "Model": "C: PSO + MLP", "n_features": 4,
             "MAE (MW)": metrics_dict['Model C']['MAE'],
             "RMSE (MW)": metrics_dict['Model C']['RMSE'],
             "R² Score": metrics_dict['Model C']['R2'],
-            "Akurasi Pola (%)": metrics_dict['Model C']['R2'] * 100
+            "MAPE (%)": metrics_dict['Model C']['MAPE'],
         },
         {
             "Model": "D: GA + PSO + MLP", "n_features": n_ga,
             "MAE (MW)": metrics_dict['Model D']['MAE'],
             "RMSE (MW)": metrics_dict['Model D']['RMSE'],
             "R² Score": metrics_dict['Model D']['R2'],
-            "Akurasi Pola (%)": metrics_dict['Model D']['R2'] * 100
+            "MAPE (%)": metrics_dict['Model D']['MAPE'],
         },
         {
             "Model": "Dummy (Mean PE)", "n_features": 0,
             "MAE (MW)": 14.8500,
             "RMSE (MW)": 17.0670,
             "R² Score": 0.0000,
-            "Akurasi Pola (%)": 0.00
+            "MAPE (%)": 3.2700,
         },
     ])
 
@@ -594,7 +609,7 @@ elif menu == "8. Model Comparison":
             "MAE (MW)": "{:.4f}",
             "RMSE (MW)": "{:.4f}",
             "R² Score": "{:.4f}",
-            "Akurasi Pola (%)": "{:.2f}%"
+            "MAPE (%)": "{:.2f}%",
         }),
         use_container_width=True,
         hide_index=True
@@ -602,17 +617,18 @@ elif menu == "8. Model Comparison":
 
     st.markdown("---")
 
-    # Dua Diagram Batang Berdampingan
+    # Empat Diagram Batang 2x2 (R², MAE, MAPE, RMSE)
     df_plot = df_comp.iloc[:4]
-    col1, col2 = st.columns(2)
+    bar_colors = ["#8FA3B0", "#38BDF8", "#818CF8", "#10B981"]
 
+    col1, col2 = st.columns(2)
     with col1:
         st.markdown("**Test R² Comparison (Higher is Better)**")
         fig_r2 = go.Figure(data=[
             go.Bar(
                 x=df_plot["Model"],
                 y=df_plot["R² Score"],
-                marker_color=["#8FA3B0", "#38BDF8", "#818CF8", "#3B82F6"],
+                marker_color=bar_colors,
                 text=[f"{v:.4f}" for v in df_plot["R² Score"]],
                 textposition="outside",
             )
@@ -628,7 +644,7 @@ elif menu == "8. Model Comparison":
         fig_r2.update_layout(
             yaxis_title="R² Score",
             yaxis=dict(range=[0, 1.08]),
-            height=380,
+            height=350,
             margin=dict(l=20, r=20, t=30, b=40),
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
@@ -641,7 +657,7 @@ elif menu == "8. Model Comparison":
             go.Bar(
                 x=df_plot["Model"],
                 y=df_plot["MAE (MW)"],
-                marker_color=["#8FA3B0", "#38BDF8", "#818CF8", "#10B981"],
+                marker_color=bar_colors,
                 text=[f"{v:.4f}" for v in df_plot["MAE (MW)"]],
                 textposition="outside",
             )
@@ -649,24 +665,76 @@ elif menu == "8. Model Comparison":
         fig_mae.update_layout(
             yaxis_title="MAE (MW)",
             yaxis=dict(range=[0, max(df_plot["MAE (MW)"]) * 1.25]),
-            height=380,
+            height=350,
             margin=dict(l=20, r=20, t=30, b=40),
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
         )
         st.plotly_chart(fig_mae, use_container_width=True)
 
+    col3, col4 = st.columns(2)
+    with col3:
+        st.markdown("**Test Prediction MAPE (%) (Lower is Better)**")
+        fig_mape = go.Figure(data=[
+            go.Bar(
+                x=df_plot["Model"],
+                y=df_plot["MAPE (%)"],
+                marker_color=bar_colors,
+                text=[f"{v:.2f}%" for v in df_plot["MAPE (%)"]],
+                textposition="outside",
+            )
+        ])
+        fig_mape.add_hline(
+            y=1.0,
+            line_dash="dash",
+            line_color="#10B981",
+            annotation_text="Batas Sangat Akurat (< 1.00%)",
+            annotation_position="top right",
+            annotation_font_color="#10B981"
+        )
+        fig_mape.update_layout(
+            yaxis_title="MAPE (%)",
+            yaxis=dict(range=[0, max(1.15, max(df_plot["MAPE (%)"]) * 1.35)]),
+            height=350,
+            margin=dict(l=20, r=20, t=30, b=40),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+        )
+        st.plotly_chart(fig_mape, use_container_width=True)
+
+    with col4:
+        st.markdown("**Test Prediction RMSE (Lower is Better)**")
+        fig_rmse = go.Figure(data=[
+            go.Bar(
+                x=df_plot["Model"],
+                y=df_plot["RMSE (MW)"],
+                marker_color=bar_colors,
+                text=[f"{v:.4f}" for v in df_plot["RMSE (MW)"]],
+                textposition="outside",
+            )
+        ])
+        fig_rmse.update_layout(
+            yaxis_title="RMSE (MW)",
+            yaxis=dict(range=[0, max(df_plot["RMSE (MW)"]) * 1.25]),
+            height=350,
+            margin=dict(l=20, r=20, t=30, b=40),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+        )
+        st.plotly_chart(fig_rmse, use_container_width=True)
+
     # Kotak Kesimpulan Sederhana (Otomatis menyesuaikan hasil artefak)
     st.success(
         f"🏆 **Kesimpulan Sederhana:** Dari keempat skenario eksperimen di data uji, **{best_model_key}** memberikan "
-        f"performa paling akurat dengan tingkat kecocokan pola **{best_r2_val * 100:.2f}%** dan rata-rata kesalahan hanya "
-        f"**±{best_mae_val:.2f} MW** (jauh mengungguli tebakan rata-rata tanpa AI / *Dummy Baseline* yang meleset ±14,85 MW)."
+        f"performa paling akurat dengan tingkat kecocokan pola **{best_r2_val * 100:.2f}%**, rata-rata kesalahan hanya "
+        f"**±{best_mae_val:.2f} MW**, dan persentase error **MAPE {best_mape_val:.2f}%** (< 1%, jauh mengungguli *Dummy Baseline* yang meleset ±14,85 MW)."
     )
 
-    with st.expander("📖 Bingung arti R², MAE, RMSE, dan Dummy Baseline? Klik di sini"):
-        st.markdown("""
-        - **R² Score (Makin tinggi makin bagus):** Bayangkan seperti nilai ujian dalam persen. Angka `0.9381` artinya AI berhasil memahami **93,81%** pola naik-turunnya daya listrik secara tepat.
-        - **MAE / Rata-rata Kesalahan (Makin rendah makin bagus):** Rata-rata melesetnya tebakan AI dalam satuan Megawatt (MW). Jika MAE = `3.38 MW`, artinya saat daya asli `450 MW`, tebakan AI rata-rata di kisaran `446,6 – 453,4 MW`.
+    with st.expander("📖 Bingung arti R², MAE, RMSE, MAPE, dan Dummy Baseline? Klik di sini"):
+        st.markdown(f"""
+        - **R² Score (Makin tinggi makin bagus):** Bayangkan seperti nilai ujian dalam persen. Angka `{best_r2_val:.4f}` artinya AI berhasil memahami **{best_r2_val * 100:.2f}%** pola naik-turunnya daya listrik secara tepat.
+        - **MAE / Rata-rata Kesalahan (Makin rendah makin bagus):** Rata-rata melesetnya tebakan AI dalam satuan Megawatt (MW). Jika MAE = `{best_mae_val:.2f} MW`, artinya saat daya asli `450 MW`, tebakan AI rata-rata di kisaran `{450 - best_mae_val:.1f} – {450 + best_mae_val:.1f} MW`.
         - **RMSE (Makin rendah makin bagus):** Mirip seperti MAE, tetapi memberi hukuman lebih berat pada kesalahan tebakan yang meleset jauh.
-        - **Dummy Baseline:** Tebakan "asal pukul rata" memakai nilai rata-rata daya listrik (~454,36 MW) tanpa AI. Ini dipakai untuk membuktikan bahwa model AI kita jauh lebih akurat daripada sekadar menebak rata-rata.
+        - **MAPE / Persentase Kesalahan (Makin rendah makin bagus):** Rata-rata persentase melesetnya prediksi dibanding daya asli. Nilai `{best_mape_val:.2f}%` artinya tebakan rata-rata hanya meleset kurang dari 1% dari kapasitas pembangkit.
+        - **Dummy Baseline:** Tebakan "asal pukul rata" memakai nilai rata-rata daya listrik (~454,36 MW) tanpa AI (`MAE ±14,85 MW`, `MAPE ~3,27%`), dipakai untuk membuktikan model AI kita jauh lebih akurat.
         """)
